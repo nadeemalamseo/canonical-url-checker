@@ -1,32 +1,31 @@
 # Methodology
 
-This checker evaluates canonicalization signals visible in the supplied page HTTP response and HTML. It is a diagnostic aid, not a search-engine canonical-selection simulator.
+This checker evaluates canonicalization signals visible in the supplied page's HTTP response and HTML. It is a diagnostic aid, not a search-engine canonical-selection simulator.
 
 ## Checks
 
-1. Normalize the requested HTTP(S) URL by lower-casing the scheme and hostname, removing fragments, and using `/` for an empty path.
-2. Fetch the page with redirects enabled and record the requested URL, final URL, status, redirect chain, content type, and response size.
-3. Parse HTML for `<link rel="canonical" href="...">` elements.
-4. Resolve relative canonical references against the final page URL.
-5. Report missing, empty, invalid, or multiple canonical elements.
-6. Compare the first canonical URL with the normalized final page URL.
-7. Flag HTTP canonicals on HTTPS pages and canonical host differences.
-8. When the canonical differs from the page URL, optionally fetch the canonical target and record its HTTP status and redirects.
+1. Validate the input as an absolute HTTP(S) URL and normalize scheme, hostname, default ports, path, query, and fragment.
+2. Fetch the page with a manually controlled redirect loop; record the requested URL, final URL, status, redirect chain, content type, and bytes read.
+3. Parse HTML for `<link rel="canonical" href="...">` elements, including relative references resolved against the final page URL.
+4. Report missing, empty, invalid, multiple, duplicate, and conflicting canonical elements.
+5. Compare the first valid canonical URL with the normalized final page URL.
+6. Flag HTTP canonicals on HTTPS pages and hostname differences.
+7. When the canonical differs from the page URL, optionally fetch its target and report status, content type, and redirects.
 
 ## Interpretation
 
-A self-canonical is an observable implementation pattern, not a ranking guarantee. A cross-URL canonical may be intentional; the tool reports the difference for review. Multiple canonical elements are reported as an error because the tool cannot determine which one should be preferred.
+A self-canonical is an observable implementation pattern, not a ranking guarantee. A cross-URL canonical may be intentional; the tool reports the difference for review. Multiple canonical elements are reported as an error because the tool cannot determine which one should be preferred. Conflicting canonical targets are separately identified.
 
-Search engines may use additional signals when selecting a canonical URL. This checker does not claim to reproduce those systems.
+The checker compares normalized URLs; it does not establish that two pages have equivalent content or that a search engine will select the declared canonical. JavaScript is not rendered, authenticated content is not accessed, and crawler-specific behavior is not simulated.
 
 ## Safety limits
 
-- Requests are made only to URLs supplied by the user and, when enabled, the canonical target declared by the page.
-- Redirects are followed only as part of those requested fetches.
-- Response bodies are limited to 2 MiB by default.
-- A finite request timeout is applied.
+- Response bodies are limited to 2 MiB by default (`--max-bytes`).
+- Request timeout defaults to 15 seconds (`--timeout`).
+- Redirects are manually followed and limited to 10 by default (`--max-redirects`).
+- Embedded credentials, malformed ports, whitespace, localhost names, and non-public IP literals are rejected.
 - The tool does not crawl links, sitemap URLs, or an entire domain.
-- Private authentication is not supported.
+- DNS names are not resolved and validated against private ranges at connection time. DNS rebinding and network routing risks remain; server-side deployments require network-level egress controls.
 
 ## Exit codes
 
