@@ -1,33 +1,23 @@
-# canonical-url-checker
+# Canonical URL Checker
 
-A lightweight checker for canonical URL implementation, HTTP/HTTPS consistency, redirects, duplicate signals, and common canonicalization issues.
+A lightweight Python command-line utility for inspecting canonical URL implementation, redirects, HTTP/HTTPS consistency, canonical targets, and common canonicalization issues.
 
-## What it does
+## What it checks
 
-This Python command-line utility fetches a page and reviews observable canonicalization signals, including:
+- HTTP status, final URL, content type, and redirect chain
+- Missing, empty, invalid, multiple, duplicate, and conflicting canonical elements
+- Relative canonical references resolved against the final page URL
+- Self-canonical versus cross-URL canonical signals
+- HTTP canonical declarations on HTTPS pages
+- Canonical hostname differences
+- Optional canonical-target status, content type, and redirects
+- JSON output for scripts and audit workflows
 
-- HTTP status and final URL
-- redirect count and redirect chain
-- HTML content type
-- canonical `<link rel="canonical">` elements
-- missing or multiple canonical elements
-- canonical URL normalization and comparison with the final page URL
-- relative canonical references
-- HTTP-to-HTTPS consistency
-- canonical target HTTP status and redirects
-- canonical target domain differences
-- URL fragments and query-string differences
-- self-canonical versus cross-URL canonical signals
-
-JSON output is available for scripts and CI workflows.
-
-## Requirements
+## Requirements and installation
 
 - Python 3.10+
 - `requests`
 - `beautifulsoup4`
-
-Install dependencies:
 
 ```bash
 python -m pip install -r requirements.txt
@@ -37,13 +27,25 @@ python -m pip install -r requirements.txt
 
 ```bash
 python canonical_url_checker.py https://example.com/
-python canonical_url_checker.py https://example.com/page
 python canonical_url_checker.py https://example.com/page --json
 python canonical_url_checker.py https://example.com/page --timeout 10
+python canonical_url_checker.py https://example.com/page --max-bytes 1048576
+python canonical_url_checker.py https://example.com/page --max-redirects 5
 python canonical_url_checker.py https://example.com/page --no-target-fetch
+python canonical_url_checker.py https://example.com/page https://example.org/
 ```
 
-Multiple URLs are supported.
+The checker fetches the supplied page and, by default, the first valid canonical target when it differs from the final page URL. Use `--no-target-fetch` to avoid that second request.
+
+## Safety defaults
+
+- 15-second request timeout (`--timeout`)
+- 2 MiB maximum response body per request (`--max-bytes`)
+- 10 manually followed redirects maximum per request (`--max-redirects`)
+- Rejects embedded URL credentials, whitespace, malformed ports, localhost names, and non-public IP literals
+- Closes HTTP responses and the session on success and failure
+
+These are defense-in-depth controls, not a complete SSRF boundary. Hostnames are not resolved and validated against private IP ranges at connection time; DNS rebinding and network-routing risks remain. Do not expose this command-line utility as a public server-side URL-fetching service without network-level egress restrictions and connection-time destination validation. See [SECURITY.md](SECURITY.md).
 
 ## Exit codes
 
@@ -51,46 +53,33 @@ Multiple URLs are supported.
 | --- | --- |
 | 0 | No errors or warnings |
 | 1 | Warnings were found |
-| 2 | An error occurred or an error finding was detected |
+| 2 | An error finding or processing error occurred |
 
-These codes describe observable findings, not search-engine indexing or ranking results.
+Exit codes describe observable findings, not search-engine indexing or ranking results.
 
 ## Important limitations
 
-This tool analyzes the HTML and HTTP responses it can observe. It does not determine whether a search engine selected a canonical URL, indexing status, rankings, or crawler-specific outcomes. It does not render JavaScript, authenticate to private pages, crawl an entire site, or evaluate every duplicate-content signal.
+The checker analyzes only the HTTP response and HTML it can observe. It does not render JavaScript, authenticate to private pages, crawl a whole site, compare page content, determine indexing status, or establish which canonical a search engine selected. Search engines may use other signals and may select a different canonical URL.
 
-A canonical element is an implementation signal. A search engine may use other signals and may select a different canonical.
+## Methodology and development
 
-## Methodology
+See [docs/methodology.md](docs/methodology.md) for comparison rules, interpretation, and limits.
 
-See [the methodology](docs/methodology.md) for comparison rules, redirect handling, normalization, safety limits, and interpretation guidance.
-
-## Development
+Run tests locally:
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-GitHub Actions runs the unit tests across Python 3.10, 3.11, and 3.12.
-
-## Responsible use
-
-Use the checker only against pages you are authorized to inspect. Avoid excessive automated requests and respect the target site's operational constraints.
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Security
-
-See [SECURITY.md](SECURITY.md).
+GitHub Actions tests Python 3.10, 3.11, and 3.12.
 
 ## Project links
 
-- [Project landing page](https://nadeemalamseo.github.io/canonical-url-checker/)
-- [v0.1.0 release](https://github.com/nadeemalamseo/canonical-url-checker/releases/tag/v0.1.0)
-- [Download v0.1.0 ZIP](https://github.com/nadeemalamseo/canonical-url-checker/archive/refs/tags/v0.1.0.zip)
+- [Live project landing page](https://nadeemalamseo.github.io/canonical-url-checker/)
+- [Download latest main-branch source ZIP](https://github.com/nadeemalamseo/canonical-url-checker/archive/refs/heads/main.zip)
+- [GitHub repository](https://github.com/nadeemalamseo/canonical-url-checker)
+- [Historical v0.1.0 release](https://github.com/nadeemalamseo/canonical-url-checker/releases/tag/v0.1.0) — this tagged snapshot may not include the latest main-branch changes.
 
 ## License
 
-This repository is licensed under the MIT License. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
